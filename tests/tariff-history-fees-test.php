@@ -154,6 +154,14 @@ function paginate_links($args) {
   return '<nav data-test-pagination="1">' . esc_html($args['prev_text'] . ' ' . $args['next_text']) . '</nav>';
 }
 require __DIR__ . '/../inclui/TariffHistoryAdmin.php';
+function reportCells($html) {
+  preg_match('/<tbody>(.*?)<\/tbody>/s', $html, $body);
+  preg_match_all('/<tr>(.*?)<\/tr>/s', $body[1], $rows);
+  return array_map(function ($row) {
+    preg_match_all('/<td>(.*?)<\/td>/s', $row, $cells);
+    return array_map('strip_tags', $cells[1]);
+  }, $rows[1]);
+}
 $row = $base + ['grupo_id'=>1,'data_referencia'=>'2026-09-16'];
 $wpdb->rows = [$row, $row + ['protecao_basica'=>null,'protecao_premium'=>null,'taxa_lavagem'=>null], $row + ['protecao_basica'=>0,'protecao_premium'=>0,'taxa_lavagem'=>0]];
 $_GET = $_POST = [];
@@ -165,14 +173,25 @@ check(substr_count($html, 'R$ 0,00') === 3, 'Free fees render zero.');
 check($wpdb->reads === 3, 'Report keeps three repository reads regardless of fee columns.');
 check(count($wpdb->writes) === $writesBefore, 'Viewing the report does not generate snapshots.');
 check(substr_count($html, '<td>Diária</td>') === 3, 'Daily rows display their category.');
+$cells=reportCells($html);
+check(array_slice($cells[0],3,7) === ['R$ 100,00','R$ 300,00','R$ 700,00','R$ 1.500,00','—','—','—'], 'Daily totals appear only in daily columns.');
 $wpdb->rows = [$manual + ['grupo_id'=>2,'data_referencia'=>'2026-09-16'], $automatic + ['grupo_id'=>3,'data_referencia'=>'2026-09-16']];
 ob_start(); BVGN_TariffHistoryAdmin::render(); $html = ob_get_clean();
-check(substr_count($html, '<th>') === 10, 'Report adds only the category column.');
-foreach (['3 dias / 1.000 km','7 dias / 3.000 km','15 dias / 5.000 km'] as $header) check(strpos($html,$header)!==false, 'Combined daily/mileage header: '.$header);
+check(substr_count($html, '<th>') === 13, 'Report separates the three monthly columns.');
+foreach (['3 dias','7 dias','15 dias','Mensal / 1.000 km','Mensal / 3.000 km','Mensal / 5.000 km'] as $header) check(strpos($html,$header)!==false, 'Separate daily/monthly header: '.$header);
 foreach (['1.999,90','2.499,50','2.999,99','2.899,90','3.399,50','3.899,99'] as $price) check(strpos($html,'R$ '.$price)!==false, 'Monthly group price rendered: '.$price);
 check(strpos($html,'Grupo B Manual Mensal')!==false && strpos($html,'Grupo F Automático Mensal')!==false, 'Both monthly group labels are retained.');
 check(substr_count($html, '<td>Mensal</td>') === 2, 'Manual and automatic monthly rows display their category.');
 check(strpos($html, '<th>Grupo</th><th>Categoria</th>') !== false, 'Category is next to the group.');
+$cells=reportCells($html);
+check(array_slice($cells[0],3,7) === ['—','—','—','—','R$ 1.999,90','R$ 2.499,50','R$ 2.999,99'], 'Manual monthly totals occupy only mileage columns.');
+check(array_slice($cells[1],3,7) === ['—','—','—','—','R$ 2.899,90','R$ 3.399,50','R$ 3.899,99'], 'Automatic monthly totals occupy only mileage columns.');
+check(count($cells[0]) === 13 && count($cells[1]) === 13, 'Headers and row cells stay aligned.');
+$wpdb->rows[1]['valor_7_dias']=null;
+$wpdb->rows[1]['valor_15_dias']=0;
+ob_start(); BVGN_TariffHistoryAdmin::render(); $html = ob_get_clean();
+$cells=reportCells($html);
+check(array_slice($cells[1],7,3) === ['R$ 2.899,90','Indisponível','R$ 0,00'], 'Unavailable and zero monthly prices remain distinct in their own columns.');
 $wpdb->rows = [$base + ['grupo_id'=>999,'data_referencia'=>'2026-09-16']];
 $wpdb->rows[0]['valor_diaria'] = 0;
 ob_start(); BVGN_TariffHistoryAdmin::render(); $html = ob_get_clean();
@@ -182,7 +201,7 @@ ob_start(); BVGN_TariffHistoryAdmin::render(); $html = ob_get_clean();
 check(strpos($html, '<td>Mensal</td>') !== false, 'Historical monthly category does not depend on current product terms.');
 $wpdb->rows = [];
 ob_start(); BVGN_TariffHistoryAdmin::render(); $html = ob_get_clean();
-check(strpos($html, 'colspan="10"') !== false, 'Empty report spans all ten columns.');
+check(strpos($html, 'colspan="13"') !== false, 'Empty report spans all thirteen columns.');
 // Verify grouping happens in SQL before pagination, retaining date/group filters.
 $wpdb->rows = array_fill(0, 120, $row);
 $result = BVGN_TariffHistoryRepository::search(2, '2026-09-01', '2026-09-17', 2);

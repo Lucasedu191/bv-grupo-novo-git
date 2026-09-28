@@ -32,6 +32,19 @@ class BVGN_TariffHistoryAdmin {
     $pagination=self::pagination($result,$base,$group,$startText,$endText);
     $first=$result['total']?($result['page']-1)*BVGN_TariffHistoryRepository::PAGE_SIZE+1:0;
     $last=min($result['total'],$result['page']*BVGN_TariffHistoryRepository::PAGE_SIZE);
+    // Os snapshots antigos reutilizam campos; a apresentação separa as modalidades.
+    $columns=[
+      ['1 diária','valor_diaria','diaria'],
+      ['3 dias','valor_3_dias','diaria'],
+      ['7 dias','valor_7_dias','diaria'],
+      ['15 dias','valor_15_dias','diaria'],
+      ['Mensal / 1.000 km','valor_3_dias','mensal'],
+      ['Mensal / 3.000 km','valor_7_dias','mensal'],
+      ['Mensal / 5.000 km','valor_15_dias','mensal'],
+      ['Proteção Básica / diária','protecao_basica','todas'],
+      ['Proteção Premium / diária','protecao_premium','todas'],
+      ['Limpeza / única','taxa_lavagem','todas'],
+    ];
     ?>
     <style>
       .bvgn-history-table-scroll { max-width: 100%; overflow-x: auto; }
@@ -51,7 +64,16 @@ class BVGN_TariffHistoryAdmin {
     <label>Data inicial <input type="date" name="data_inicial" value="<?php echo esc_attr($startText); ?>"></label><label>Data final <input type="date" name="data_final" value="<?php echo esc_attr($endText); ?>"></label><button class="button button-primary">Filtrar</button> <a class="button" href="<?php echo esc_url($base); ?>">Limpar filtros</a></form>
     <?php if($invalid): ?><div class="notice notice-error inline"><p>Informe datas válidas, com a inicial anterior ou igual à final.</p></div><?php endif; ?>
     <p><?php echo esc_html(sprintf('Exibindo %d a %d de %d registros (%d por página).',$first,$last,$result['total'],BVGN_TariffHistoryRepository::PAGE_SIZE)); ?></p>
-    <?php echo $pagination; ?><div class="bvgn-history-table-scroll" role="region" aria-label="Tabela de tarifas" tabindex="0"><table class="widefat striped bvgn-history-table"><thead><tr><th>Data</th><th>Grupo</th><th>Categoria</th><th>1 diária</th><th>3 dias / 1.000 km</th><th>7 dias / 3.000 km</th><th>15 dias / 5.000 km</th><th>Proteção Básica / diária</th><th>Proteção Premium / diária</th><th>Limpeza / única</th></tr></thead><tbody><?php if(!$result['rows']): ?><tr><td colspan="10">Nenhum histórico encontrado para os filtros informados.</td></tr><?php endif; foreach($result['rows'] as $row): ?><tr><td><?php echo esc_html(DateTimeImmutable::createFromFormat('!Y-m-d',$row['data_referencia'])->format('d/m/Y')); ?></td><td><?php echo esc_html(self::label($row['grupo_id'])); ?></td><td><?php echo esc_html($row['valor_diaria'] === null ? 'Mensal' : 'Diária'); ?></td><?php foreach(['valor_diaria','valor_3_dias','valor_7_dias','valor_15_dias','protecao_basica','protecao_premium','taxa_lavagem'] as $field): ?><td><?php echo esc_html(!is_numeric($row[$field] ?? null)?'Indisponível':'R$ '.number_format((float)$row[$field],2,',','.')); ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table></div>
+    <?php echo $pagination; ?><div class="bvgn-history-table-scroll" role="region" aria-label="Tabela de tarifas" tabindex="0"><table class="widefat striped bvgn-history-table">
+    <thead><tr><th>Data</th><th>Grupo</th><th>Categoria</th><?php foreach($columns as $column): ?><th><?php echo esc_html($column[0]); ?></th><?php endforeach; ?></tr></thead>
+    <tbody><?php if(!$result['rows']): ?><tr><td colspan="<?php echo esc_attr(3+count($columns)); ?>">Nenhum histórico encontrado para os filtros informados.</td></tr><?php endif; ?>
+    <?php foreach($result['rows'] as $row): $type=$row['valor_diaria'] === null ? 'mensal' : 'diaria'; ?>
+      <tr><td><?php echo esc_html(DateTimeImmutable::createFromFormat('!Y-m-d',$row['data_referencia'])->format('d/m/Y')); ?></td><td><?php echo esc_html(self::label($row['grupo_id'])); ?></td><td><?php echo esc_html($type === 'mensal' ? 'Mensal' : 'Diária'); ?></td>
+      <?php foreach($columns as $column):
+        $value=$row[$column[1]] ?? null;
+        $applicable=$column[2] === 'todas' || $column[2] === $type;
+      ?><td><?php echo esc_html(!$applicable?'—':(!is_numeric($value)?'Indisponível':'R$ '.number_format((float)$value,2,',','.'))); ?></td><?php endforeach; ?></tr>
+    <?php endforeach; ?></tbody></table></div>
     <?php echo $pagination; ?></div><?php
   }
 }

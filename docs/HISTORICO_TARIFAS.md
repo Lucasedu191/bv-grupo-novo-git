@@ -1,18 +1,22 @@
-# Histórico de Tarifas — 9.9.132
+# Histórico de Tarifas — 9.9.133
 
 ## Histórico diário
 
 O relatório inclui também os produtos da categoria `aluguel-de-carros-mensal`,
 na geração agendada, no botão existente e nas alterações de preço.
-As colunas são compartilhadas: **3 dias / 1.000 km**, **7 dias / 3.000 km**
-e **15 dias / 5.000 km**. A coluna de 1 diária fica indisponível nas linhas mensais.
+Na versão 9.9.133, as colunas de diárias (**1 diária**, **3 dias**, **7 dias**,
+**15 dias**) e mensais (**Mensal / 1.000 km**, **Mensal / 3.000 km**,
+**Mensal / 5.000 km**) são separadas. Cada linha preenche apenas sua modalidade;
+as colunas da outra modalidade exibem “—”. Valores ausentes da própria modalidade
+continuam como “Indisponível”, e zero aparece como “R$ 0,00”.
 Os preços mensais vêm das variações disponíveis do próprio produto, pelo atributo
 `attribute_franquia-de-km`, usando o preço vigente, inclusive promocional.
 Não há multiplicação por dias nem aplicação de tarifa dinâmica ao mensal.
 A associação é pela franquia, independentemente da ordem das variações ou do câmbio.
 
 O esquema 8 permite NULL em `valor_diaria` e reutiliza os campos de 3/7/15 dias
-para as franquias mensais, sem acrescentar colunas. Preço ausente permanece NULL;
+para as franquias mensais, sem acrescentar colunas ao banco. A separação visual
+reutiliza esses snapshots, inclusive os antigos, sem migração. Preço ausente permanece NULL;
 zero permanece zero. Os registros antigos não são preenchidos com preços atuais.
 Na versão 9.9.131, a coluna **Categoria**, ao lado de Grupo, identifica **Diária**
 ou **Mensal**. Na versão 9.9.132, a ordenação prioriza a data decrescente;
@@ -32,7 +36,7 @@ o conjunto; volumes muito maiores podem exigir paginação por cursor e mediçã
 do plano de execução antes de novos índices.
 Os testes em `tests/tariff-history-fees-test.php` incluem grupos mensais manuais e
 automáticos, promoção, franquias fora de ordem, valores ausentes/zero, gravação,
-atualização por evento, categoria, ordenação na consulta e renderização com dez colunas.
+atualização por evento, categoria, ordenação na consulta e renderização com treze colunas.
 
 A partir da 9.9.122, o relatório é uma fotografia diária: `data + grupo + valores de 1, 3, 7 e 15 dias`.
 
