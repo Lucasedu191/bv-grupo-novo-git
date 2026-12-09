@@ -173,15 +173,11 @@
       var taxasSel = [];
       var totais = null;
       var infoCliente = '';
-      var grupoProduto = '';
-      var planoTipo = '';
       var caucaoObrigatorioGrupo = false;
       var caucaoObrigatorioValor = 0;
 
       if (cx) {
-        grupoProduto = (cx.getAttribute('data-produto-grupo') || '').trim().toUpperCase();
-        planoTipo = (cx.getAttribute('data-plano-tipo') || '').trim().toLowerCase();
-        caucaoObrigatorioGrupo = (grupoProduto === 'H' && planoTipo === 'diario');
+        caucaoObrigatorioGrupo = !!cx.querySelector('[data-bvgn-protecao-grupo] .bvgn-caucao-informativo');
 
         var caucaoInput = cx.querySelector('#bvgn-caucao-raw');
         if (caucaoInput) {
@@ -208,7 +204,13 @@
 
         // Proteção (radio) — incluir na lista de taxas selecionadas
         var prot = cx.querySelector('input[name="bvgn_protecao"]:checked');
-        if (prot) {
+        if (prot && prot.dataset.rotulo) {
+          taxasSel.push({
+            rotulo: prot.dataset.rotulo,
+            preco: prot.dataset.precoTotal || '0',
+            tipo: 'protecao_diaria'
+          });
+        } else if (prot && prot.value !== 'sem') {
           var lblEl      = prot.closest('label');
           var rotuloTxt  = (lblEl?.textContent || 'Proteção').trim();     // tudo que aparece no label
           var rotuloHtml = (lblEl?.innerHTML   || rotuloTxt).trim();      // HTML completo

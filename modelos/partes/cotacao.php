@@ -59,7 +59,7 @@ $precoExibicao = function($t, $dados) use ($toFloatBR){
     return ($p > 0) ? $p : (float)($dados['totais']['caucao'] ?? 0);
   }
 
-  if ($tipoItem === 'caucao_obrigatorio') {
+  if ($tipoItem === 'caucao_obrigatorio' || $tipoItem === 'protecao_diaria') {
     return $p;
   }
 
@@ -129,12 +129,12 @@ $dados['taxas'] = $taxasAll;
 $taxasFixas = array_values(array_filter($taxasAll, function($t){
   $rot = $t['rotulo'] ?? '';
   $tipo = strtolower($t['tipo'] ?? '');
-  return ($tipo === 'caucao_aviso') || preg_match('/taxa|limpeza|cau[cç][aã]o/i', $rot);
+  return in_array($tipo, ['caucao_aviso', 'caucao_obrigatorio'], true) || preg_match('/taxa|limpeza|cau[cç][aã]o/i', $rot);
 }));
 $opcionais  = array_values(array_filter($taxasAll, function($t){
   $rot = $t['rotulo'] ?? '';
   $tipo = strtolower($t['tipo'] ?? '');
-  if ($tipo === 'caucao_aviso') return false;
+  if (in_array($tipo, ['caucao_aviso', 'caucao_obrigatorio', 'protecao_diaria'], true)) return false;
   return !preg_match('/prote[cç][aã]o|taxa|limpeza|cau[cç][aã]o/i', $rot);
 }));
 
@@ -398,7 +398,9 @@ $wmUrl   = $logoUrl; // marca d’água central
                     $rotuloBruto = (string)($t['rotulo'] ?? '');
                     $tipoItem = strtolower($t['tipo'] ?? '');
                     $valorItem = $precoExibicao($t, $dados);
-                    if ($tipoItem === 'caucao_aviso' || preg_match('/cau[cç][aã]o/i', $rotuloBruto)) {
+                    if ($tipo === 'diario' && in_array($tipoItem, ['caucao_aviso', 'caucao_obrigatorio'], true)) {
+                      $rotuloTx = $rotuloBruto;
+                    } elseif ($tipoItem === 'caucao_aviso' || preg_match('/cau[cç][aã]o/i', $rotuloBruto)) {
                       $rotuloTx = 'Caução de';
                     } else {
                       $rotuloTx = $limpaRotulo($rotuloBruto);
@@ -529,7 +531,7 @@ $wmUrl   = $logoUrl; // marca d’água central
             if ($tipo === 'mensal' && preg_match('/prote[cç][aã]o/i', $rot)) {
               continue;
             }
-            if ($tipoItem === 'caucao_aviso' || preg_match('/cau[cç][aã]o/i', $rot)) {
+            if (in_array($tipoItem, ['caucao_aviso', 'caucao_obrigatorio'], true) || preg_match('/cau[cç][aã]o/i', $rot)) {
               continue;
             }
             $rotuloLimpo = $limpaRotulo($rot);
@@ -543,6 +545,7 @@ $wmUrl   = $logoUrl; // marca d’água central
               $valorItem = $precoExibicao($t, $dados);
               if (
                 $tipo === 'diario' && (
+                  $tipoItem === 'protecao_diaria' ||
                   preg_match('/condutor|cadeirinh/i', $rot) ||
                   preg_match('/prote[c��][aǜ]o/i', $rot) ||
                   preg_match('/di[ǭa]ria/i', $rot)

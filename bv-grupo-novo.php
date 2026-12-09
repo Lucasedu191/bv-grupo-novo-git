@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BV Grupo Novo (Produto Paralelo)
  * Description: Página de produto paralela com shortcodes modulares (Diário/Mensal), taxas, agendamento, totais e cotação (HTML/PDF + WhatsApp).
- * Version: 9.9.133
+ * Version: 9.9.134
  * Author: Lucas
  * Update URI: https://github.com/Lucasedu191/bv-grupo-novo-git
  */
@@ -79,6 +79,8 @@ if (!defined('BVGN_USAR_TEMPLATE')) define('BVGN_USAR_TEMPLATE', false);
 
 require_once BVGN_CAMINHO.'inclui/ShortcodesPT.php';
 require_once BVGN_CAMINHO.'inclui/RenderPT.php';
+require_once BVGN_CAMINHO.'inclui/Deposits.php';
+require_once BVGN_CAMINHO.'inclui/DepositsAdmin.php';
 require_once BVGN_CAMINHO.'inclui/HomologacaoGroups.php';
 require_once BVGN_CAMINHO.'inclui/GerarArquivoEndpoint.php';
 require_once BVGN_CAMINHO.'inclui/IntegracoesPT.php';

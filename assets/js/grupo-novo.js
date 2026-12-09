@@ -201,7 +201,7 @@ function calcular($cx){
 
       if (caucao > 0) {
         caucaoAviso = caucao;
-        caucaoRotulo = `Caução com proteção: R$ ${formatBR(caucao)}`;
+        caucaoRotulo = $prot.val() === 'sem' ? 'Caução sem proteção' : 'Caução com proteção';
       }
 
       $prot.attr('data-preco-total', valorProtDias); // usado ao enviar dados

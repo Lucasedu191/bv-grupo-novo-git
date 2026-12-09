@@ -155,11 +155,11 @@ class BVGN_ApiRest {
     }
 
     $tipo_plano = self::resolve_tipo_por_categoria($product_id);
-    $grupo = self::resolve_grupo_produto($product_id, $product->get_name());
+    $grupo = BVGN_RenderPT::grupo_produto($product_id, $product->get_name());
 
     $variacoes = self::get_variacoes_regras($product, $tipo_plano);
     $taxas_base = self::get_taxas_base($product_id);
-    $protecao_diaria = self::get_protecao_diaria($grupo, $tipo_plano);
+    $protecao_diaria = self::get_protecao_diaria($grupo, $tipo_plano, $product_id, $product->get_name());
     $caucao_mensal = self::get_caucao_mensal($grupo, $product_id);
     $tarifas_dinamicas = self::get_tarifas_dinamicas_aplicaveis($grupo, $tipo_plano);
 
@@ -343,7 +343,7 @@ class BVGN_ApiRest {
     ];
   }
 
-  private static function get_protecao_diaria($grupo, $tipo_plano) {
+  private static function get_protecao_diaria($grupo, $tipo_plano, $product_id, $product_name) {
     if ($tipo_plano !== 'diario') {
       return [
         'protecao' => [],
@@ -363,14 +363,8 @@ class BVGN_ApiRest {
       'laranja' => ['basica' => 68.90, 'premium' => 128.90],
     ];
 
-    $caucao_por_grupo = [
-      'A' => 2000, 'B' => 4000, 'C' => 4000, 'D' => 4000, 'E' => 4000,
-      'F' => 4000, 'G' => 4000, 'I' => 4000, 'H' => 4000,
-    ];
-
-    $caucao_protecao_por_grupo = ['H' => 4000];
-    $caucao_sem_protecao = isset($caucao_por_grupo[$grupo]) ? floatval($caucao_por_grupo[$grupo]) : 0.0;
-    $caucao_com_protecao = isset($caucao_protecao_por_grupo[$grupo]) ? floatval($caucao_protecao_por_grupo[$grupo]) : 500.0;
+    $deposit = BVGN_Deposits::daily($product_id, $product_name, $grupo);
+    $caucao_com_protecao = $deposit['com_protecao'];
     $cor = isset($grupo_cor[$grupo]) ? $grupo_cor[$grupo] : 'verde';
     $precos = isset($protecao_por_cor[$cor]) ? $protecao_por_cor[$cor] : $protecao_por_cor['verde'];
 
@@ -389,8 +383,9 @@ class BVGN_ApiRest {
       ],
       'caucao_diaria' => [
         'grupo' => $grupo,
-        'caucao_sem_protecao' => $caucao_sem_protecao,
+        'caucao_sem_protecao' => $deposit['sem_protecao'],
         'caucao_com_protecao' => $caucao_com_protecao,
+        'sem_protecao_disponivel' => $deposit['sem_protecao_disponivel'],
       ],
     ];
   }
@@ -499,19 +494,6 @@ class BVGN_ApiRest {
       if (has_term('aluguel-de-carros-diaria', 'product_cat', $produto_id)) return 'diario';
     }
     return 'diario';
-  }
-
-  private static function resolve_grupo_produto($produto_id, $product_name = '') {
-    $grupo = '';
-    $meta_grupo = get_post_meta($produto_id, '_bvgn_grupo', true);
-    if (!empty($meta_grupo)) {
-      $grupo = strtoupper(sanitize_text_field($meta_grupo));
-    } elseif ($product_name && preg_match('/Grupo\s+([A-Z])/i', $product_name, $m)) {
-      $grupo = strtoupper($m[1]);
-    }
-
-    if (!preg_match('/^[A-Z]$/', $grupo)) $grupo = 'A';
-    return $grupo;
   }
 
   private static function get_image_url($image_id) {

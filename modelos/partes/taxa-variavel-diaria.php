@@ -10,20 +10,10 @@ $produto_id = $a['produto_id'] ?? 0;
 $p = $produto_id ? wc_get_product($produto_id) : null;
 if (!$p) return;
 
-// Detecta grupo (meta, título ou valor repassado pelo shortcode)
-$grupo = '';
-if (!empty($a['grupo'])) {
-  $grupo = strtoupper($a['grupo']);
-} else {
-  $grupoMeta = get_post_meta($p->get_id(), '_bvgn_grupo', true);
-  if (!empty($grupoMeta)) {
-    $grupo = strtoupper($grupoMeta);
-  } elseif (preg_match('/Grupo\s+([A-I])/i', $p->get_name(), $m)) {
-    $grupo = strtoupper($m[1]);
-  }
-}
-if (!$grupo) $grupo = 'A';
-$isGrupoH = ($grupo === 'H');
+$grupo = BVGN_RenderPT::grupo_produto($p->get_id(), $p->get_name());
+$deposit = BVGN_Deposits::daily($p->get_id(), $p->get_name(), $grupo);
+$caucao = $deposit['sem_protecao'];
+$caucaoProtecao = $deposit['com_protecao'];
 
 // Mapeamento cor x grupo
 $grupo_cor = [
@@ -40,26 +30,6 @@ $protecao = [
   'laranja' => ['basica' => 68.90, 'premium' => 128.90],
 ];
 
-// Caução padrão
-$caucaoPorGrupo = [
-  'A' => 2000,
-  'B' => 4000,
-  'C' => 4000,
-  'D' => 4000,
-  'E' => 4000,
-  'F' => 4000,
-  'G' => 4000,
-  'I' => 4000,
-  'H' => 4000,
-];
-$caucao = $caucaoPorGrupo[$grupo] ?? 0;
-
-// Caução reduzido com proteção
-$caucaoProtecaoPorGrupo = [
-  'H' => 4000,
-];
-$caucaoProtecao = $caucaoProtecaoPorGrupo[$grupo] ?? 500;
-
 $cor    = $grupo_cor[$grupo] ?? 'verde';
 $precoB = $protecao[$cor]['basica'];
 $precoP = $protecao[$cor]['premium'];
@@ -70,7 +40,7 @@ $precoP = $protecao[$cor]['premium'];
      data-bvgn-protecao-grupo="<?php echo esc_attr($grupo); ?>">
   <div class="bvgn-totais-titulo">Proteção</div>
 
-  <?php if (!$isGrupoH): ?>
+  <?php if ($deposit['sem_protecao_disponivel']): ?>
     <label class="bvgn-taxa">
       <input type="radio"
              name="bvgn_protecao"
@@ -90,13 +60,14 @@ $precoP = $protecao[$cor]['premium'];
         <img class="bvgn-icon" src="<?php echo BVGN_URL . 'assets/svg/passos01.svg'; ?>" alt="">
       </span>
       <span class="bvgn-caucao-informativo__texto">
-        Caução obrigatório de R$ <?php echo number_format((float)$caucao, 2, ',', '.'); ?> – tratado diretamente com a equipe no atendimento.
+        Caução sem proteção de R$ <?php echo number_format($caucao, 2, ',', '.'); ?> – tratada diretamente com a equipe no atendimento.
       </span>
     </div>
   <?php endif; ?>
 
   <label class="bvgn-taxa">
     <input type="radio" name="bvgn_protecao" value="basica"
+           data-rotulo="Proteção Básica"
            data-preco-dia="<?php echo esc_attr($precoB); ?>"
            data-caucao="<?php echo esc_attr($caucaoProtecao); ?>"
            checked>
@@ -113,6 +84,7 @@ $precoP = $protecao[$cor]['premium'];
 
   <label class="bvgn-taxa">
     <input type="radio" name="bvgn_protecao" value="premium"
+           data-rotulo="Proteção Premium"
            data-preco-dia="<?php echo esc_attr($precoP); ?>"
            data-caucao="<?php echo esc_attr($caucaoProtecao); ?>">
     <span class="lbl">
